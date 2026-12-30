@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My First Depth Conversion</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav style="padding:10px 24px;background:#e4eef4"><a href="../index.html" style="color:#075c82;font-weight:700;text-decoration:none">← All geoscience exercises</a></nav>
+<header class="topbar">
+  <h1>My First Depth Conversion</h1>
+  <p class="subtitle">Two-layer time-to-depth conversion of a seismic line, with a flat oil–water contact. Move the sliders and watch the trap move.</p>
+</header>
+
+<main class="layout">
+  <aside class="controls">
+    <section class="card">
+      <h2>Velocity model</h2>
+
+      <div class="control">
+        <label for="v1">Layer 1 interval velocity <span class="hint">(surface → Horizon A)</span></label>
+        <div class="row">
+          <input type="range" id="v1" min="1500" max="6000" step="50" value="2070">
+          <input type="number" id="v1num" min="1500" max="6000" step="10" value="2070">
+          <span class="unit">m/s</span>
+        </div>
+      </div>
+
+      <div class="control">
+        <label for="v2">Layer 2 interval velocity <span class="hint">(Horizon A → Horizon B)</span></label>
+        <div class="row">
+          <input type="range" id="v2" min="1500" max="6000" step="50" value="5616">
+          <input type="number" id="v2num" min="1500" max="6000" step="10" value="5616">
+          <span class="unit">m/s</span>
+        </div>
+      </div>
+
+      <div class="control">
+        <label for="owc">Oil–water contact depth <span class="hint">(flat, below Horizon B)</span></label>
+        <div class="row">
+          <input type="range" id="owc" min="0" max="4500" step="10" value="1950">
+          <input type="number" id="owcnum" min="0" max="4500" step="10" value="1950">
+          <span class="unit">m</span>
+        </div>
+      </div>
+
+      <div class="buttons">
+        <button id="fillBtn" class="primary" title="Set a single OWC at the spill point of the largest closure">Fill largest closure to spill</button>
+        <label class="check"><input type="checkbox" id="autoSpill"> Fill every closure to its own spill</label>
+        <button id="resetBtn" class="ghost" title="Restore the spreadsheet's starting values">Reset</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Trap summary</h2>
+      <dl class="stats" id="stats"></dl>
+      <p class="status" id="status"></p>
+      <div id="closures"></div>
+    </section>
+
+    <section class="card">
+      <h2>Cursor readout</h2>
+      <p class="hint">Hover over either section.</p>
+      <table class="readout" id="readout">
+        <tbody>
+          <tr><th>Distance along line</th><td id="r-cdp">–</td></tr>
+          <tr><th>Horizon A TWT</th><td id="r-ta">–</td></tr>
+          <tr><th>Horizon B TWT</th><td id="r-tb">–</td></tr>
+          <tr><th>Horizon A depth</th><td id="r-za">–</td></tr>
+          <tr><th>Horizon B depth</th><td id="r-zb">–</td></tr>
+          <tr><th>Layer 2 isochron / isopach</th><td id="r-l2">–</td></tr>
+          <tr><th>Oil column</th><td id="r-oil">–</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </aside>
+
+  <section class="sections">
+    <figure class="panel">
+      <figcaption>Time section <span class="axis-note">TWT, ms</span></figcaption>
+      <svg id="timeSection" class="section" viewBox="0 0 960 340" role="img" aria-label="Seismic two-way-time section with horizons A and B"></svg>
+    </figure>
+
+    <figure class="panel">
+      <figcaption>Depth section <span class="axis-note">metres</span></figcaption>
+      <svg id="depthSection" class="section" viewBox="0 0 960 340" role="img" aria-label="Depth-converted section with oil accumulation"></svg>
+    </figure>
+
+    <div class="legend">
+      <span><i class="sw l1"></i>Layer 1</span>
+      <span><i class="sw l2"></i>Layer 2</span>
+      <span><i class="sw l3"></i>Layer 3 (reservoir)</span>
+      <span><i class="sw oil"></i>Oil, within closure</span>
+      <span><i class="sw spilled"></i>Below OWC but open to the end of the line (would have leaked)</span>
+      <span><i class="sw crest-t"></i>Time crest of B</span>
+      <span><i class="sw crest-z"></i>Closure crest</span>
+      <span><i class="sw spill"></i>Spill point</span>
+    </div>
+
+    <details class="notes">
+      <summary>How the depth conversion works</summary>
+      <div>
+        <p>Each horizon is picked in two-way time (TWT). Depth is built layer by layer using a constant interval velocity for each layer:</p>
+        <pre>z<sub>A</sub> = t<sub>A</sub> × V<sub>1</sub> / 2000
+z<sub>B</sub> = z<sub>A</sub> + (t<sub>B</sub> − t<sub>A</sub>) × V<sub>2</sub> / 2000</pre>
+        <p>(the factor of 2000 converts two-way milliseconds to one-way seconds).</p>
+        <ul>
+          <li>The oil–water contact is flat in depth, so the trap is controlled by the <em>depth</em> structure of Horizon B, not the time structure.</li>
+          <li>A fast Layer 2 makes its isochron thin in time but thick in depth. Where Layer 2 is thick, Horizon B is pushed down; where it is thin, Horizon B is pulled up. The depth crest can move to a completely different place from the time crest.</li>
+          <li>Every local high on Horizon B is a potential closure. Its spill point is the shallower of the two saddles separating it from the neighbouring highs (or from the end of the line). Highs with less than 10 m of closure are treated as wiggles and merged into their neighbour. A high at the very end of the line is open, not a closure.</li>
+          <li><em>Fill largest closure to spill</em> sets a single OWC at the spill point of the closure that would hold the most oil. <em>Fill every closure to its own spill</em> gives each closure its own contact and refills them all whenever a velocity changes.</li>
+          <li>With a single OWC, any oil connected to the end of the line is hatched: nothing seals it there, so it would have leaked away. Move the OWC below a saddle and neighbouring closures merge into one pool.</li>
+        </ul>
+      </div>
+    </details>
+  </section>
+</main>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
